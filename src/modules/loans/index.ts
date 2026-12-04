@@ -1,3 +1,4 @@
+export { LoansWorkspace } from "./presentation/loans-workspace";
 export {
   loanStates,
   loanCommandSchema,
