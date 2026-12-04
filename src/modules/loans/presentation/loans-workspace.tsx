@@ -79,8 +79,37 @@ export function LoansWorkspace({
   }, []);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    let cancelled = false;
+    Promise.all([
+      fetch("/api/v1/loans", { cache: "no-store", signal: AbortSignal.timeout(15000) }),
+      fetch("/api/v1/categories", { cache: "no-store", signal: AbortSignal.timeout(15000) }),
+    ])
+      .then(async ([loansRes, catsRes]) => {
+        const loansJson = await loansRes.json();
+        if (!loansRes.ok || !loansJson.ok) {
+          throw new Error(loansJson.message ?? "No pudimos cargar tus préstamos.");
+        }
+        if (cancelled) return;
+        setCatalog({ today: loansJson.today, loans: loansJson.loans });
+        if (catsRes.ok) {
+          const catsJson = await catsRes.json();
+          if (!cancelled && Array.isArray(catsJson.categories)) {
+            setCategories(catsJson.categories.filter((c: CategoryOption) => c.status === "active"));
+          }
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "No pudimos cargar tus préstamos.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     setGuard(() => !submitting);
