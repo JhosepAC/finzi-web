@@ -89,11 +89,11 @@ create policy loan_events_cleanup_delete on finance.loan_events for delete to fi
 
 create view finance.loan_repayment_details with(security_invoker = true) as
 with recursive chain as (
-  select p.id as repayment_id, p.user_id, t.id, t.kind, t.currency_code, t.amount, t.status, t.occurred_at, t.description, t.account_id
+  select p.id as repayment_id, p.user_id, t.id, t.kind, t.currency_code, t.amount, t.status, t.occurred_at, t.description
   from finance.loan_repayments p
   join finance.transactions t on t.user_id = p.user_id and t.id = p.origin_id
   union all
-  select c.repayment_id, c.user_id, t.id, t.kind, t.currency_code, t.amount, t.status, t.occurred_at, t.description, t.account_id
+  select c.repayment_id, c.user_id, t.id, t.kind, t.currency_code, t.amount, t.status, t.occurred_at, t.description
   from chain c
   join finance.transactions t on t.user_id = c.user_id and t.replaces_transaction_id = c.id
 )
@@ -105,12 +105,13 @@ select
   c.status,
   c.occurred_at,
   c.description,
-  c.account_id,
+  e.account_id,
   c.amount as recorded_amount,
   case when p.unlinked_at is null and c.status = 'posted' then p.principal_amount else 0 end as principal_recovered,
   case when p.unlinked_at is null and c.status = 'posted' then p.interest_amount else 0 end as interest_recovered
 from finance.loan_repayments p
 join chain c on c.repayment_id = p.id and c.user_id = p.user_id
+left join finance.transaction_entries e on e.user_id = c.user_id and e.transaction_id = c.id and (c.kind <> 'transfer' or e.signed_amount > 0)
 where not exists(
   select 1 from finance.transactions n where n.user_id = c.user_id and n.replaces_transaction_id = c.id
 );
@@ -300,7 +301,7 @@ begin
           c->>'amount',
           'Préstamo: ' || btrim(c->>'borrowerName'),
           coalesce(btrim(c->>'description'), ''),
-          coalesce((c->>'occurredAt')::timestamptz, ((c->>'loanDate') || 'T12:00:00Z')::timestamptz)
+          (c->>'occurredAt')::timestamptz
         )->>'id')::uuid into tx;
       end if;
       insert into finance.loans(
