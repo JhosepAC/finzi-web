@@ -216,6 +216,8 @@
 .ledger-transfer-button { width: auto; min-height: 44px; display: inline-flex; align-items: center; gap: 10px; }
 .ledger-kind-icon.transfer { background: var(--tone-surface-edf3ff, #edf3ff); color: var(--tone-text-1d4ed8, #1d4ed8); }
 .ledger-record-amount .transfer { color: var(--tone-text-1d4ed8, #1d4ed8); }
+.ledger-kind-icon.loan { background: var(--tone-surface-fff7e6, #fff7e6); color: var(--tone-text-8a5a00, #8a5a00); }
+.ledger-record-amount .loan { color: var(--tone-text-8a5a00, #8a5a00); }
 .ledger-original { padding: 20px; background: var(--tone-surface-f4f7fc, #f4f7fc); border-radius: 10px; }
 .ledger-original h3 { font-size: 14px; margin: 0 0 12px; color: var(--tone-text-53617a, #53617a); }
 .ledger-original p { display: grid; gap: 6px; margin: 0; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }

@@ -57,19 +57,26 @@ export const loanCommandSchema = z.union([
       action: z.literal("create"),
       requestId: z.uuid(),
       ...baseFields,
+      mode: z.enum(["new", "existing"]),
       accountId: z.uuid().nullable().optional(),
-      categoryId: z.uuid().nullable().optional(),
       occurredAt: z.string().datetime({ offset: true }).nullable().optional(),
+      movementId: z.uuid().nullable().optional(),
     })
     .strict()
     .refine((d) => !d.dueDate || d.dueDate >= d.loanDate, {
       message: "La fecha de vencimiento no puede ser anterior a la fecha del préstamo.",
       path: ["dueDate"],
     })
-    .refine((d) => (!d.accountId && !d.categoryId) || (Boolean(d.accountId) && Boolean(d.categoryId)), {
-      message: "Selecciona cuenta y categoría para registrar la salida de dinero.",
-      path: ["accountId"],
-    }),
+    .refine(
+      (d) =>
+        d.mode === "new"
+          ? Boolean(d.accountId) && !d.movementId
+          : Boolean(d.movementId) && !d.accountId && !d.occurredAt,
+      {
+        message: "Elige una cuenta para la salida nueva o un movimiento existente, no ambos.",
+        path: ["mode"],
+      }
+    ),
   z
     .object({
       action: z.literal("update"),
@@ -160,6 +167,7 @@ export const loanSchema = z.object({
 export const loanCatalogSchema = z.object({
   today: dateSchema,
   loans: z.array(loanSchema).max(200),
+  occupied_movements: z.array(z.uuid()).max(10000).default([]),
 });
 
 export type LoanRepayment = z.infer<typeof loanRepaymentSchema>;

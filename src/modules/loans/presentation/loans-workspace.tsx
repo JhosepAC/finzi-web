@@ -223,7 +223,7 @@ export function LoansWorkspace({
       if ("currency" in parsed.data) setCurrency(parsed.data.currency);
       setMessage(
         {
-          create: "Préstamo registrado correctamente.",
+          create: "Préstamo registrado y vinculado al movimiento de salida.",
           update: "Préstamo actualizado.",
           delete: "Préstamo eliminado de la lista. Los movimientos asociados se conservan.",
           repay: "Devolución registrada y saldo pendiente actualizado.",
@@ -264,11 +264,12 @@ export function LoansWorkspace({
 
   const occupiedMovements = useMemo(
     () =>
-      new Set(
-        (catalog?.loans ?? []).flatMap((l) =>
+      new Set([
+        ...(catalog?.occupied_movements ?? []),
+        ...(catalog?.loans ?? []).flatMap((l) =>
           l.repayments.filter((r) => r.active).map((r) => r.effective_id)
-        )
-      ),
+        ),
+      ]),
     [catalog]
   );
 
@@ -415,6 +416,7 @@ export function LoansWorkspace({
             key={dialog.loan?.id ?? "create"}
             loan={dialog.loan}
             accounts={accounts}
+            occupied={occupiedMovements}
             currency={currency}
             today={today}
             timezone={timezone}
@@ -424,10 +426,6 @@ export function LoansWorkspace({
             onAccounts={() => {
               closeDialog(true);
               onAccounts();
-            }}
-            onCategories={() => {
-              closeDialog(true);
-              onCategories();
             }}
           />
         )}
@@ -459,8 +457,8 @@ export function LoansWorkspace({
               <h2 id="loan-delete-title">Eliminar préstamo</h2>
             </div>
             <p style={{ fontSize: "14px", lineHeight: 1.7, margin: "0 0 18px" }}>
-              ¿Eliminar el préstamo a <strong>{dialog.loan.borrower_name}</strong> ({dialog.loan.description})? Los
-              movimientos ya registrados en tus cuentas se conservarán intactos.
+              ¿Eliminar el préstamo a <strong>{dialog.loan.borrower_name}</strong> ({dialog.loan.description})? El
+              movimiento de salida se conservará como préstamo en tus cuentas.
             </p>
             <div className="loan-actions">
               <button type="button" className="button button-secondary" onClick={() => closeDialog(true)}>
@@ -697,8 +695,8 @@ export function LoansWorkspace({
                   <ArrowUpRight size={34} aria-hidden="true" />
                   <h3>Lleva el control de lo que te deben.</h3>
                   <p>
-                    Registra cada préstamo con su fecha y vencimiento, vincula la salida de tu cuenta si lo deseas y
-                    registra abonos diferenciando capital e intereses.
+                    Registra cada préstamo con su fecha y vencimiento, registra la salida como un movimiento nuevo o
+                    vincula un gasto existente, y registra abonos diferenciando capital e intereses.
                   </p>
                   <button
                     type="button"

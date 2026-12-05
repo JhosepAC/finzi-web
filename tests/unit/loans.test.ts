@@ -39,8 +39,57 @@ describe("loans domain", () => {
       amount: "250.50",
       loanDate: "2026-11-10",
       dueDate: "2026-12-01",
+      mode: "new",
+      accountId: "44444444-4444-4444-8444-444444444444",
     });
     expect(createOk.success).toBe(true);
+
+    const createExistingOk = loanCommandSchema.safeParse({
+      action: "create",
+      requestId: "22222222-2222-4222-8222-222222222223",
+      borrowerName: "Carlos",
+      description: "Préstamo corto",
+      notes: "",
+      currency: "PEN",
+      amount: "250.50",
+      loanDate: "2026-11-10",
+      dueDate: "2026-12-01",
+      mode: "existing",
+      movementId: "66666666-6666-4666-8666-666666666666",
+    });
+    expect(createExistingOk.success).toBe(true);
+
+    expect(
+      loanCommandSchema.safeParse({
+        action: "create",
+        requestId: "22222222-2222-4222-8222-222222222224",
+        borrowerName: "Carlos",
+        description: "Préstamo corto",
+        notes: "",
+        currency: "PEN",
+        amount: "250.50",
+        loanDate: "2026-11-10",
+        dueDate: "2026-12-01",
+        mode: "existing",
+        movementId: "66666666-6666-4666-8666-666666666666",
+        accountId: "44444444-4444-4444-8444-444444444444",
+      }).success
+    ).toBe(false);
+
+    expect(
+      loanCommandSchema.safeParse({
+        action: "create",
+        requestId: "22222222-2222-4222-8222-222222222225",
+        borrowerName: "Carlos",
+        description: "Préstamo corto",
+        notes: "",
+        currency: "PEN",
+        amount: "250.50",
+        loanDate: "2026-11-10",
+        dueDate: "2026-12-01",
+        mode: "new",
+      }).success
+    ).toBe(false);
 
     const repayZero = loanCommandSchema.safeParse({
       action: "repay",
